@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>פריז 2027 · המסלול המשפחתי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --navy:#241b52;
+    --navy-light:#3d2f7a;
+    --paper:#fffdf7;
+    --gold:#ffb703;
+    --gold-light:#ffd35c;
+    --wine:#e0446b;
+    --sage:#00a896;
+    --sky:#3a86ff;
+    --purple:#8338ec;
+    --pink:#ff5fa2;
+    --ink:#241b52;
+    --muted:#9089b0;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; background:#dcd3f0; font-family:'Heebo',sans-serif; color:var(--ink);
+    display:flex; justify-content:center; min-height:100vh;
+  }
+  .app{
+    width:100%; max-width:430px; background:var(--paper); height:100dvh;
+    display:flex; flex-direction:column; overflow:hidden; position:relative;
+    box-shadow:0 0 40px rgba(0,0,0,.25);
+  }
+  ::-webkit-scrollbar{display:none;}
+
+  /* HEADER */
+  header{
+    background:linear-gradient(120deg, var(--navy), var(--purple) 55%, var(--wine));
+    background-size:220% 220%;
+    animation:gradientShift 9s ease infinite;
+    color:#fff; padding:22px 20px 18px;
+    position:relative; overflow:hidden; flex-shrink:0;
+  }
+  @keyframes gradientShift{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+  }
+  .sparkle{
+    position:absolute; color:var(--gold-light); pointer-events:none;
+    animation:twinkle 2.4s ease-in-out infinite;
+  }
+  @keyframes twinkle{
+    0%,100%{opacity:.15; transform:scale(.7) rotate(0deg);}
+    50%{opacity:1; transform:scale(1.15) rotate(25deg);}
+  }
+  .eyebrow{font-size:11px; letter-spacing:.14em; color:var(--gold-light); font-weight:700; text-transform:uppercase; position:relative; z-index:1;}
+  h1{font-family:'Frank Ruhl Libre',serif; font-weight:900; font-size:28px; margin:4px 0 8px; line-height:1.1; position:relative; z-index:1;
+     text-shadow:0 2px 12px rgba(0,0,0,.25);}
+  .meta-row{display:flex; gap:14px; font-size:12px; color:#e7e1ff; flex-wrap:wrap; position:relative; z-index:1;}
+  .meta-row span{display:flex; align-items:center; gap:5px;}
+  .meta-row i{color:var(--gold-light); font-size:11px;}
+
+  /* NAV */
+  nav{
+    display:flex; background:#fff; border-top:1px solid #eee; flex-shrink:0;
+    box-shadow:0 -2px 14px rgba(131,56,236,.12); overflow-x:auto;
+  }
+  nav button{
+    flex:1; min-width:64px; background:none; border:none; padding:9px 4px 10px;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    font-family:'Heebo',sans-serif; font-size:10.5px; color:var(--muted); cursor:pointer;
+    transition:transform .15s ease;
+  }
+  nav button i{font-size:16px; transition:transform .2s ease;}
+  nav button.active{color:var(--purple); font-weight:700;}
+  nav button.active i{color:var(--pink); animation:bounce .5s ease;}
+  @keyframes bounce{
+    0%{transform:translateY(0);}
+    30%{transform:translateY(-5px) scale(1.15);}
+    60%{transform:translateY(1px);}
+    100%{transform:translateY(0);}
+  }
+
+  main{flex:1; overflow-y:auto; padding:16px 16px 28px;}
+
+  .section-title{font-family:'Frank Ruhl Libre',serif; font-weight:700; font-size:20px; margin:2px 0 3px;
+    background:linear-gradient(90deg, var(--purple), var(--pink)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .section-sub{font-size:12.5px; color:var(--muted); margin-bottom:16px;}
+
+  /* TIMELINE / ITINERARY */
+  .timeline{position:relative; padding-inline-end:2px;}
+  .day-card{
+    position:relative; margin-bottom:14px; background:#fff; border-radius:18px;
+    box-shadow:0 3px 14px rgba(36,27,82,.12); overflow:hidden; border:1px solid #f0ecff;
+  }
+  .day-head{
+    display:flex; align-items:center; gap:12px; padding:14px 16px; cursor:pointer;
+    color:#fff; position:relative; overflow:hidden;
+  }
+  .day-head::before{
+    content:""; position:absolute; inset:0; opacity:.9;
+  }
+  .day-head > *{position:relative; z-index:1;}
+  .theme-0 .day-head{background:linear-gradient(135deg, #3a86ff, #4361ee);}
+  .theme-1 .day-head{background:linear-gradient(135deg, #00a896, #02c39a);}
+  .theme-2 .day-head{background:linear-gradient(135deg, #ff5fa2, #e0446b);}
+  .theme-3 .day-head{background:linear-gradient(135deg, #8338ec, #5f27cd);}
+  .theme-4 .day-head{background:linear-gradient(135deg, #ffb703, #fb8500);}
+  .day-head.disney{
+    background:linear-gradient(120deg, #ff5fa2, #8338ec 45%, #3a86ff);
+    background-size:200% 200%;
+    animation:gradientShift 6s ease infinite;
+  }
+  .day-stamp{
+    width:40px; height:40px; border-radius:50%; border:2px solid rgba(255,255,255,.7);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    font-family:'Frank Ruhl Libre',serif; font-weight:900; font-size:16px; color:#fff;
+    background:rgba(255,255,255,.15);
+  }
+  .day-head.disney .day-stamp{animation:pulse 1.8s ease-in-out infinite;}
+  @keyframes pulse{
+    0%,100%{transform:scale(1); box-shadow:0 0 0 0 rgba(255,255,255,.5);}
+    50%{transform:scale(1.08); box-shadow:0 0 0 6px rgba(255,255,255,0);}
+  }
+  .day-head-text{flex:1;}
+  .day-head-text .d-title{font-weight:700; font-size:14.5px;}
+  .day-head-text .d-date{font-size:11px; color:rgba(255,255,255,.85); margin-top:1px;}
+  .sparkle-star{position:absolute; font-size:12px; color:rgba(255,255,255,.55); animation:floatStar 3s ease-in-out infinite;}
+  @keyframes floatStar{
+    0%,100%{transform:translateY(0) rotate(0deg); opacity:.4;}
+    50%{transform:translateY(-6px) rotate(20deg); opacity:1;}
+  }
+  .day-head i.chev{transition:transform .25s ease; font-size:12px; color:rgba(255,255,255,.85);}
+  .day-card.open .chev{transform:rotate(180deg);}
+
+  .day-body{max-height:0; overflow:hidden; transition:max-height .3s ease;}
+  .day-card.open .day-body{max-height:1400px;}
+  .day-note{font-size:12px; color:var(--sage); padding:10px 16px 0; font-weight:700;}
+  .day-temp{
+    display:flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; color:#fff;
+    background:rgba(255,255,255,.18); padding:4px 9px; border-radius:20px; flex-shrink:0; white-space:nowrap;
+  }
+  .day-weather-tip{
+    display:flex; gap:10px; align-items:flex-start; margin:10px 16px 0; background:#eef5ff;
+    border-radius:10px; padding:9px 12px; font-size:11.5px; color:#2c4a70; line-height:1.55;
+  }
+  .day-weather-tip i{color:var(--sky); font-size:14px; margin-top:2px; flex-shrink:0;}
+  .day-weather-tip b{color:var(--navy);}
+  .stop{display:flex; gap:12px; padding:11px 16px; border-bottom:1px solid #f5f2ff;}
+  .stop:last-child{border-bottom:none; padding-bottom:16px;}
+  .stop-time{
+    flex-shrink:0; width:58px; font-size:11px; font-weight:700; color:var(--purple);
+    padding-top:2px; text-align:center;
+  }
+  .stop-icon{
+    flex-shrink:0; width:32px; height:32px; border-radius:50%;
+    background:linear-gradient(135deg, #fff2cc, #ffe0b3);
+    display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:13px;
+    border:1px solid #ffe9b8; transition:transform .2s ease;
+  }
+  .stop:hover .stop-icon{transform:scale(1.12) rotate(-6deg);}
+  .stop-text{flex:1;}
+  .stop-title{font-size:13.5px; font-weight:600; margin-bottom:1px;}
+  .stop-desc{font-size:11.5px; color:var(--muted); line-height:1.5;}
+  .stop-transport{margin-top:5px; display:flex; align-items:flex-start; gap:5px; font-size:11px; color:var(--sky); font-weight:600; line-height:1.4;}
+  .stop-transport i{font-size:10px; margin-top:2px; flex-shrink:0;}
+  .stop-info{margin-top:6px; background:#f5f1ff; border-radius:9px; padding:7px 10px; font-size:11px; color:#5b4b8a; line-height:1.55; display:flex; gap:6px;}
+  .stop-info i{color:var(--purple); font-size:10px; margin-top:2px; flex-shrink:0;}
+  .stop-gluten{margin-top:6px; background:#e3f7f1; border-radius:9px; padding:7px 10px; font-size:11px; color:#00695c; line-height:1.55; display:flex; gap:6px; font-weight:600;}
+  .stop-gluten i{color:var(--sage); font-size:10px; margin-top:2px; flex-shrink:0;}
+
+  /* CARDS generic */
+  .card{
+    background:#fff; border-radius:16px; padding:14px 16px; margin-bottom:12px;
+    box-shadow:0 3px 12px rgba(36,27,82,.08); border:1px solid #f0ecff;
+  }
+  .card h3{font-family:'Frank Ruhl Libre',serif; font-size:15.5px; margin:0 0 6px; display:flex; align-items:center; gap:8px; color:var(--navy);}
+  .card h3 i{color:var(--pink); font-size:14px;}
+  .card p{font-size:12.5px; color:#4a5468; line-height:1.6; margin:0;}
+  .tag{
+    display:inline-block; background:linear-gradient(90deg,#ffe29a,#ffb703); color:#5c3d00; font-size:10.5px; font-weight:700;
+    padding:3px 10px; border-radius:20px; margin-top:8px;
+  }
+
+  /* Disney view */
+  .disney-hero{
+    background:linear-gradient(120deg, var(--wine), var(--purple) 50%, var(--sky));
+    background-size:200% 200%;
+    animation:gradientShift 7s ease infinite;
+    color:#fff; border-radius:18px;
+    padding:20px; margin-bottom:14px; position:relative; overflow:hidden;
+  }
+  .disney-hero i.bg-icon{position:absolute; font-size:100px; opacity:.16; left:-12px; bottom:-18px; animation:floatStar 4s ease-in-out infinite;}
+  .disney-hero h2{font-family:'Frank Ruhl Libre',serif; margin:0 0 4px; font-size:19px;}
+  .disney-hero p{margin:0; font-size:12.5px; opacity:.95; line-height:1.5; position:relative; z-index:1;}
+  .rule-list{list-style:none; margin:0; padding:0;}
+  .rule-list li{display:flex; gap:10px; padding:8px 0; border-bottom:1px dashed #f0ecff; font-size:12.5px;}
+  .rule-list li:last-child{border-bottom:none;}
+  .rule-list i{color:#fff; background:var(--wine); width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin-top:1px; font-size:9px; flex-shrink:0;}
+
+  .touring-list{list-style:none; counter-reset:tour; margin:0; padding:0;}
+  .touring-list li{
+    position:relative; padding:8px 0 8px 0; padding-inline-start:32px; font-size:12.5px; line-height:1.6;
+    border-bottom:1px dashed #f0ecff; color:#4a5468;
+  }
+  .touring-list li:last-child{border-bottom:none;}
+  .touring-list li::before{
+    counter-increment:tour; content:counter(tour);
+    position:absolute; inset-inline-start:0; top:8px; width:22px; height:22px; border-radius:50%;
+    background:linear-gradient(135deg,var(--purple),var(--pink)); color:#fff; font-size:11px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .touring-list b{color:var(--navy);}
+
+  /* Ride detail cards */
+  .ride-card{padding:14px 16px;}
+  .ride-head{display:flex; align-items:center; gap:12px;}
+  .ride-icon{
+    width:42px; height:42px; border-radius:12px; flex-shrink:0;
+    background:linear-gradient(135deg,#f5f1ff,#e6ddff); color:var(--purple);
+    display:flex; align-items:center; justify-content:center; font-size:17px;
+  }
+  .ride-name{font-family:'Frank Ruhl Libre',serif; font-weight:700; font-size:14px; color:var(--navy); margin-bottom:3px;}
+  .scary-meter{display:flex; align-items:center; gap:2px;}
+  .scary-meter i{font-size:10px; color:#e3ddf2;}
+  .scary-meter i.on{color:var(--wine);}
+  .scary-label{font-size:10.5px; color:var(--muted); margin-inline-start:6px;}
+  .ride-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px;}
+  .ride-tags .tag{margin-top:0; display:flex; align-items:center; gap:4px;}
+
+  /* Gluten-free */
+  .gf-item{display:flex; gap:12px; padding:12px 0; border-bottom:1px solid #f5f2ff;}
+  .gf-item:last-child{border-bottom:none;}
+  .gf-icon{width:38px; height:38px; border-radius:12px; background:linear-gradient(135deg,#c8f4ec,#8fe8d4); color:#00695c; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:15px;}
+  .gf-name-row{display:flex; align-items:center; gap:7px;}
+  .gf-name{font-weight:700; font-size:13.5px; color:var(--navy);}
+  .gf-badge{
+    background:linear-gradient(90deg,#00a896,#02c39a); color:#fff; font-size:9.5px; font-weight:800;
+    padding:2px 7px; border-radius:20px; letter-spacing:.02em;
+  }
+  .gf-loc{font-size:11px; color:var(--sage); font-weight:600; margin-bottom:3px;}
+  .gf-desc{font-size:12px; color:#4a5468; line-height:1.5;}
+
+  /* Checklist */
+  .check-item{display:flex; align-items:center; gap:11px; padding:11px 4px; border-bottom:1px solid #f5f2ff;}
+  .check-item:last-child{border-bottom:none;}
+  .check-box{
+    width:24px; height:24px; border-radius:8px; border:2px solid #e0d6ff; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; transition:.2s;
+  }
+  .check-box.done{background:linear-gradient(135deg,var(--sage),#02c39a); border-color:var(--sage); color:#fff; transform:scale(1.08);}
+  .check-label{font-size:13px; flex:1; transition:.15s;}
+  .check-label.done{color:var(--muted); text-decoration:line-through;}
+
+  /* Quiz */
+  .quiz-card{background:#fff; border-radius:18px; padding:20px 18px; box-shadow:0 4px 16px rgba(36,27,82,.1); border:1px solid #f0ecff;}
+  .quiz-progress{font-size:11px; color:var(--purple); margin-bottom:10px; font-weight:700;}
+  .quiz-q{font-family:'Frank Ruhl Libre',serif; font-size:16.5px; margin-bottom:16px; line-height:1.4; color:var(--navy);}
+  .quiz-opt{
+    display:block; width:100%; text-align:right; background:#faf8ff; border:1.5px solid #ece5ff;
+    border-radius:14px; padding:12px 14px; margin-bottom:9px; font-family:'Heebo',sans-serif;
+    font-size:13px; color:var(--ink); cursor:pointer; transition:.15s;
+  }
+  .quiz-opt:not(:disabled):active{transform:scale(.98);}
+  .quiz-opt.correct{background:linear-gradient(90deg,#d4f7ec,#c1f0e0); border-color:var(--sage); color:#00695c; font-weight:700; animation:pop .35s ease;}
+  .quiz-opt.wrong{background:#ffe3e9; border-color:var(--wine); color:#a3193a;}
+  @keyframes pop{
+    0%{transform:scale(1);}
+    40%{transform:scale(1.03);}
+    100%{transform:scale(1);}
+  }
+  .score-board{
+    display:flex; align-items:center; justify-content:space-between;
+    background:linear-gradient(120deg, var(--navy), var(--purple));
+    color:#fff; border-radius:16px; padding:14px 18px; margin-bottom:14px;
+  }
+  .score-board .num{font-family:'Frank Ruhl Libre',serif; font-size:24px; color:var(--gold-light); font-weight:900;}
+  .quiz-btn{
+    margin-top:6px; width:100%; background:linear-gradient(90deg,var(--purple),var(--pink)); color:#fff; border:none; border-radius:14px;
+    padding:13px; font-family:'Heebo',sans-serif; font-weight:700; font-size:13.5px; cursor:pointer;
+    box-shadow:0 4px 14px rgba(131,56,236,.35);
+  }
+  .quiz-btn:active{transform:scale(.98);}
+
+  .empty{text-align:center; padding:40px 20px; color:var(--muted); font-size:13px;}
+
+  /* Vocabulary */
+  .vocab-list{display:flex; flex-direction:column; gap:0;}
+  .vocab-item{padding:9px 0; border-bottom:1px solid #f5f2ff; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 10px;}
+  .vocab-item:last-child{border-bottom:none;}
+  .vocab-fr{font-weight:700; font-size:13.5px; color:var(--navy); direction:ltr;}
+  .vocab-pr{font-size:11px; color:var(--purple); font-style:italic;}
+  .vocab-he{font-size:12px; color:#4a5468; width:100%;}
+
+  /* Map */
+  #map-canvas{width:100%; height:340px; border-radius:12px; z-index:0;}
+  .leaflet-popup-content{font-family:'Heebo',sans-serif; direction:rtl; font-size:12.5px;}
+  .map-legend{display:flex; flex-direction:column; gap:2px;}
+  .legend-item{
+    display:flex; align-items:center; gap:10px; padding:9px 2px; cursor:pointer;
+    border-bottom:1px solid #f5f2ff;
+  }
+  .legend-item:last-child{border-bottom:none;}
+  .legend-item input{width:16px; height:16px; accent-color:var(--purple); flex-shrink:0;}
+  .legend-dot{width:14px; height:14px; border-radius:50%; flex-shrink:0; box-shadow:0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.06);}
+  .legend-label{flex:1; font-size:13px; color:var(--navy); font-weight:600;}
+  .legend-count{font-size:11px; color:var(--muted); background:#f5f2ff; padding:2px 8px; border-radius:10px;}
+
+  /* Games */
+  .game-tabs{display:flex; gap:8px; margin-bottom:14px;}
+  .game-tab{
+    flex:1; background:#fff; border:1.5px solid #ece5ff; border-radius:12px; padding:9px 4px;
+    font-family:'Heebo',sans-serif; font-size:11px; color:var(--muted); cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+  }
+  .game-tab i{font-size:15px;}
+  .game-tab.active{background:linear-gradient(120deg,var(--purple),var(--pink)); border-color:transparent; color:#fff; font-weight:700;}
+
+  /* Hangman */
+  .letters-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; margin-top:14px;}
+  .letter-btn{
+    background:#faf8ff; border:1.5px solid #ece5ff; border-radius:9px; padding:8px 0;
+    font-family:'Heebo',sans-serif; font-size:14px; font-weight:700; color:var(--navy); cursor:pointer;
+  }
+  .letter-btn.used{background:#f0eef7; color:#c3bde0; border-color:#f0eef7;}
+
+  /* Word search */
+  .ws-grid{display:grid; gap:2px; background:#ece5ff; padding:4px; border-radius:12px; width:100%; box-sizing:border-box;}
+  .ws-cell{
+    aspect-ratio:1; display:flex; align-items:center; justify-content:center;
+    background:#fff; font-size:12px; font-weight:700; color:var(--navy); cursor:pointer;
+    border-radius:4px; user-select:none;
+  }
+  .ws-cell.sel{background:#ffe29a; color:#5c3d00;}
+  .ws-cell.found{background:linear-gradient(135deg,#00a896,#02c39a); color:#fff;}
+  .ws-words{display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;}
+  .ws-word{
+    background:#faf8ff; border:1.5px solid #ece5ff; border-radius:20px; padding:5px 12px;
+    font-size:12px; font-weight:600; color:var(--navy); direction:rtl;
+  }
+  .ws-word.found{background:linear-gradient(90deg,#c1f0e0,#d4f7ec); border-color:var(--sage); color:#00695c; text-decoration:line-through;}
+
+  /* Sudoku */
+  .su-grid{
+    display:grid; grid-template-columns:repeat(9,1fr); gap:0; border:2px solid var(--navy);
+    border-radius:8px; overflow:hidden; width:100%; box-sizing:border-box;
+  }
+  .su-cell{
+    aspect-ratio:1; width:100%; min-width:0; text-align:center; border:1px solid #e6e1f5;
+    font-size:clamp(10px,3.6vw,15px); font-weight:700; padding:0; margin:0;
+    color:var(--purple); background:#fff; font-family:'Heebo',sans-serif;
+    box-sizing:border-box; -webkit-appearance:none; appearance:none; border-radius:0;
+  }
+  .su-cell:focus{outline:2px solid var(--purple); outline-offset:-2px; position:relative; z-index:2;}
+  .su-cell.fixed{background:#f5f2ff; color:var(--navy);}
+  .su-cell.bl{border-inline-start:2px solid var(--navy);}
+  .su-cell.bt{border-block-start:2px solid var(--navy);}
+  .su-cell.correct{background:#d4f7ec; color:#00695c;}
+  .su-cell.wrong{background:#ffe3e9; color:var(--wine);}
+
+  /* Confetti */
+  .confetti-piece{
+    position:fixed; top:-10px; width:8px; height:8px; z-index:999; pointer-events:none;
+    animation:confettiFall linear forwards;
+  }
+  @keyframes confettiFall{
+    to{transform:translateY(115vh) rotate(540deg); opacity:.3;}
+  }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header>
+    <i class="fa-solid fa-star sparkle" style="top:14px; left:20%; animation-delay:.2s;"></i>
+    <i class="fa-solid fa-sparkle sparkle" style="top:50px; left:60%; animation-delay:1s; font-size:11px;"></i>
+    <i class="fa-solid fa-star sparkle" style="top:75px; left:38%; animation-delay:1.6s; font-size:9px;"></i>
+    <i class="fa-solid fa-sparkles sparkle" style="top:10px; left:78%; animation-delay:.7s; font-size:13px;"></i>
+    <div class="eyebrow">מסלול טיול משפחתי</div>
+    <h1>פריז 2027 ✨</h1>
+    <div class="meta-row">
+      <span><i class="fa-solid fa-calendar-days"></i>19–26 באפריל · 8 ימים</span>
+      <span><i class="fa-solid fa-children"></i>ילדים 11 ו-14</span>
+    </div>
+  </header>
+
+  <main id="main"></main>
+
+  <nav id="nav">
+    <button data-view="itinerary"><i class="fa-solid fa-route"></i>מסלול</button>
+    <button data-view="disney"><i class="fa-solid fa-wand-magic-sparkles"></i>דיסני</button>
+    <button data-view="gluten"><i class="fa-solid fa-wheat-awn-circle-exclamation"></i>ללא גלוטן</button>
+    <button data-view="checklist"><i class="fa-solid fa-list-check"></i>הזמנות</button>
+    <button data-view="vocab"><i class="fa-solid fa-language"></i>מילים</button>
+    <button data-view="map"><i class="fa-solid fa-map-location-dot"></i>מפה</button>
+    <button data-view="games"><i class="fa-solid fa-puzzle-piece"></i>משחקים</button>
+    <button data-view="quiz"><i class="fa-solid fa-gamepad"></i>חידון</button>
+  </nav>
+</div>
+
+<script>
+/* ---------- DATA ---------- */
+const days = [
+  { n:1, title:"הגעה ומונמארטר", date:"שני · 19.4", note:"יום רגוע להתאוששות מהטיסה", type:"normal", weather:{temp:"8°–15°", tip:"הרבה הליכה בחוץ ועלייה לגבעה שיכולה להיות רוחנית — שכבות + מעיל קליל עמיד במים ונעליים נוחות."}, stops:[
+    {t:"11:30", i:"fa-plane-arrival", title:"נחיתה ב-CDG → נסיעה לדירה", d:"מונית/Uber מומלץ עם מזוודות (~55–65€, כ-50 דק׳)", transport:"אם צ'ק-אין עוד לא זמין: RER B ל-Gare du Nord ← הליכה 8 דק׳ ל-La Chapelle ← מטרו קו 2 ל-Blanche ← שמירת חפצים ב-Bounce (7 Rue Aristide Bruant)"},
+    {t:"14:00", i:"fa-house", title:"צ׳ק-אין / השארת מזוודות", d:"אופציה 1 (בשימוש כרגע במסלול): Sloth Loft Montmartre — Rue Duhesme 18. אופציה 2: LuxAppart-Paris — 218 rue du Faubourg Saint-Antoine, רובע 11", info:"הרובע ה-18 היה כפר עצמאי עד שסופח לפריז ב-1860 — עדיין שומר על אופי כפרי-בוהמייני."},
+    {t:"14:30", i:"fa-utensils", title:"צהריים קליל במונמארטר", d:"גאלט כוסמת (ללא גלוטן) — לבקש הכנה נפרדת במטבח", info:"גאלט מקמח כוסמת (sarrasin) הוא מאכל מסורתי מבְּרֶטָאן — טבעי ללא גלוטן.", gluten:"גיבוי 100% בטוח: Café Mareva (27 Rue de Clignancourt)"},
+    {t:"15:30", i:"fa-church", title:"מונמארטר וסקרה-קר", d:"Place du Tertre ו-Rue Lepic לצילום, תצפית מה-parvis מול הבזיליקה (15:30–18:30). טיפוס לכיפה בתשלום = נוף 360°", transport:"מטרו Anvers (קו 2) + פוניקולר, או Abbesses (קו 12)", info:"הבזיליקה נבנתה 1875–1914 ככפרת-לאום אחרי מלחמת 1870; הגבעה הייתה מושבת ציירים כמו פיקאסו וואן גוך.", gluten:"בדרך: Copains — Abbesses (8 Rue des Abbesses), מאפייה 100% ללא גלוטן — מושלם לפני העלייה"},
+    {t:"ערב", i:"fa-cart-shopping", title:"קניות בסופר לפני 21:00", d:"רוב הסופרים בפריז נסגרים ב-21:00 — לתכנן קניות מוקדם. יש רשתות שפתוחות מאוחר יותר (עד 23:00) אם צריך גיבוי"},
+    {t:"ערב", i:"fa-bed", title:"ארוחת ערב ליד הדירה", d:"לישון מוקדם — התאוששות מהטיסה"},
+  ]},
+  { n:2, title:"מזרח פריז · חיות ואור", date:"שלישי · 20.4", note:"", type:"normal", weather:{temp:"7°–14°", tip:"בוקר קריר בגן החיות (כמה שעות בחוץ) — כובע/שכבה נוספת לבוקר; Atelier des Lumières בפנים, אפשר להתפשט שם."}, stops:[
+    {t:"09:30", i:"fa-paw", title:"הפארק הזואולוגי של פריז", d:"Parc Zoologique de Paris (גן החיות של וינסן), 09:30–12:30 — כדאי לקנות כרטיס מראש כדי לדלג על התור", transport:"הליכה 8 דק׳ ל-Lamarck–Caulaincourt (קו 12) ← 7 תחנות ל-Saint-Lazare ← הליכה 2 דק׳ ל-Madeleine (קו 8) ← 17 תחנות ל-Porte Dorée ← הליכה 11 דק׳", info:"נפתח ב-1934, שופץ ב-2014 ומציג בעלי חיים ללא סורגים — כולל 'הסלע הגדול' המלאכותי הענק."},
+    {t:"12:30", i:"fa-utensils", title:"צהריים ליד הגן", d:""},
+    {t:"15:00", i:"fa-palette", title:"Atelier des Lumières", d:"חוויית אמנות immersive — במקום פומפידו הסגור", transport:"מתחנת Parc Zoologique: אוטובוס קו 46 ← לרדת ב-Chemin Vert (13 תחנות) ← הליכה 4 דק׳", info:"אולם המוקדש להטלות אור ענקיות שוכן במפעל יציקה נטוש מהמאה ה-19.", gluten:"קרוב: Mon Resto Sans Gluten (77 Rue Saint-Maur) — מסעדה שלמה ללא גלוטן"},
+    {t:"ערב", i:"fa-bag-shopping", title:"זמן חופשי / קניות קלות", d:"מנוחה לקראת יומיים בדיסני"},
+  ]},
+  { n:3, title:"דיסנילנד פריז · יום 1", date:"רביעי · 21.4", note:"Disneyland Park", type:"disney", weather:{temp:"8°–16°", tip:"יום שלם בחוץ בתורים — שכבות שאפשר להוריד/להוסיף, פונצ׳ו/מטריית כיס (חובה בדיסני!) ונעליים הכי נוחות שיש."}, stops:[
+    {t:"07:30", i:"fa-door-open", title:"יציאה מהדירה", d:"הליכה 12 דק׳ ל-Marcadet-Poissonniers (קו 4) ← 9 תחנות ל-Les Halles ← הליכה 2 דק׳ ל-Châtelet–Les Halles (RER A) ← 13 תחנות ל-Marne-la-Vallée Chessy (~45 דק׳ סה״כ)"},
+    {t:"08:30", i:"fa-castle", title:"פתיחת הפארק — Disneyland Park", d:"להגיע לפתיחה! אטרקציות מבוקשות קודם", info:"נפתח ב-1992 בשם 'יורודיסני' — הפארק הראשון של דיסני מחוץ לצפון אמריקה ויפן."},
+    {t:"גמיש", i:"fa-utensils", title:"צהריים בפארק (11:30/14:00)", d:"להזמין מסעדה עם תפריט אלרגנים (ללא גלוטן)"},
+    {t:"ערב", i:"fa-star", title:"מצעד / זיקוקים וחזרה", d:"חזרה ב-RER A; להוריד את אפליקציית Disneyland Paris"},
+  ]},
+  { n:4, title:"דיסנילנד פריז · יום 2", date:"חמישי · 22.4", note:"Disney Adventure World", type:"disney", weather:{temp:"8°–16°", tip:"עוד יום ארוך בחוץ — אותה הכנה כמו אתמול: שכבות, פונצ׳ו/מטרייה, קרם הגנה אם יש שמש."}, stops:[
+    {t:"08:00", i:"fa-door-open", title:"יציאה (מעט מאוחר מיום 1)", d:"RER A ישירות לכניסת הפארקים"},
+    {t:"09:00", i:"fa-mask", title:"Disney Adventure World", d:"עולם פרוזן החדש (World of Frozen), Avengers Campus ואטרקציות מותחות", info:"הפארק (לשעבר Walt Disney Studios) עבר מיתוג מחדש ב-2026 עם עולם פרוזן חדש — כדאי לרוץ ישר ל-Frozen Ever After עם פתיחת השערים."},
+    {t:"גמיש", i:"fa-utensils", title:"צהריים בפארק", d:"תפריט ללא גלוטן בהזמנה מראש"},
+    {t:"אחה״צ", i:"fa-arrows-turn-to-dots", title:"מעבר חזרה לפארק הראשון", d:"אם יש כרטיס park-to-park — להשלים אטרקציות"},
+    {t:"ערב", i:"fa-utensils", title:"חזרה לפריז · ארוחה רגועה", d:""},
+  ]},
+  { n:5, title:"מדע ב-La Villette", date:"שישי · 23.4", note:"יום קליל אחרי דיסני", type:"normal", weather:{temp:"8°–15°", tip:"יום נוח מבחינת מזג אוויר — רוב הזמן בפנים במוזיאון המדע; לפארק שווה ז'קט קל בלבד."}, stops:[
+    {t:"10:00", i:"fa-flask", title:"Cité des Sciences et de l'Industrie", d:"מוזיאון מדע ענק לילדים — כולל כיפת la Géode (10:00–13:00). כדאי לבדוק מראש איזה סרט מוקרן ובאיזו שפה (כרטיס פלנטריום כלול)", transport:"הליכה לתחנת Angélique Compoint ← חשמלית T3b לכיוון Porte de Vincennes ← לרדת אחרי 8 תחנות ב-Porte de la Villette", info:"נפתח ב-1986 — מוזיאון המדע הגדול באירופה, השוכן בתוך שוק בשר לשעבר."},
+    {t:"13:00", i:"fa-utensils", title:"צהריים ב-La Villette", d:"יש מסעדה קוריאנית בשם INCHEON בפארק שסביב המוזיאון"},
+    {t:"אחה״צ", i:"fa-tree", title:"פארק La Villette / טיול לאורך הקנאל", d:"ירוק ורגוע — לאזן את העומס של דיסני, ויש עוד אטרקציות בפארק שסביב המוזיאון", info:"הפארק הגדול ביותר בפריז, נבנה בשנות ה-80 על שטח בתי המטבחיים הישנים של העיר."},
+    {t:"אופציונלי", i:"fa-bread-slice", title:"קניית מאפים ב-Chambelland", d:"מאפייה 100% ללא גלוטן (אזור Voltaire)", gluten:"זה המקום עצמו! מאפייה שלמה ללא גלוטן — כל התפריט בטוח"},
+  ]},
+  { n:6, title:"לב פריז ההיסטורי", date:"שבת · 24.4", note:"הכל במרחק הליכה", type:"normal", weather:{temp:"7°–16°", tip:"יום ארוך בחוץ + עלייה לגג Tour Montparnasse בערב שיכול להיות קריר משמעותית — שכבה חמה נוספת לערב."}, stops:[
+    {t:"09:30", i:"fa-place-of-worship", title:"קתדרלת נוטרדאם", d:"נפתחה מחדש 12/2024 — חינם, להזמין חלון-זמן מראש", transport:"מטרו Cité או Saint-Michel (קו 4)", info:"נבנתה בין 1163–1345 בסגנון גותי; נפגעה קשות בשריפת 2019 ושוחזרה במלואה תוך 5 שנים."},
+    {t:"11:00", i:"fa-gem", title:"סנט-שאפל (Sainte-Chapelle)", d:"ויטראז׳ים מרהיבים — כרטיס מראש", info:"נבנתה ב-1248 בפקודת לואי התשיעי לאחסון שרידי כתר הקוצים — 15 חלונות ויטראז׳ ענקיים מספרים את התנ״ך."},
+    {t:"13:00", i:"fa-utensils", title:"צהריים ברובע הלטיני / מרה", d:"", info:"הרובע הלטיני מוקף באוניברסיטת הסורבון (נוסדה 1257) והיה מרכז החיים האינטלקטואלי של פריז — עדיין מלא בבתי קפה ומצעד סטודנטים.", gluten:"אפשרויות 100%: NoGlu — Pont Traversé (ליד לוקסמבורג) או Grom — Vieille du Temple (במארה, ליד נוטרדאם)"},
+    {t:"14:30", i:"fa-feather", title:"גלריית האבולוציה (מוזיאון הטבע)", d:"Jardin des Plantes — מצוין לילדים (14:30–16:30)", transport:"מטרו Jussieu (קווים 7,10) או Gare d'Austerlitz", info:"חלק מגן הצמחים המלכותי שנוסד ב-1635 — תהלוכת בעלי חיים מפוחלצים מרשימה בת שלוש קומות.", gluten:"ממש קרוב: Grom — Rue Soufflot, גלידרייה שכולה ללא גלוטן"},
+    {t:"~21:00", i:"fa-building", title:"Tour Montparnasse · Top of the City", d:"תצפית 360° בקומה 56 (מקורה); ארוחת ערב לפני העלייה, לקראת שקיעה", transport:"מטרו Montparnasse-Bienvenüe (קווים 4,6,12,13)", info:"נבנה ב-1973, גובה 210 מ׳ — גורד השחקים הגבוה בפריז, עם תצפית פתוחה על הגג."},
+  ]},
+  { n:7, title:"המערב והסן", date:"ראשון · 25.4", note:"", type:"normal", weather:{temp:"7°–16°", tip:"השייט על הסן אחה״צ יכול להיות קריר ורוחני גם ביום נעים — מעיל רוח או שכבה נוספת לפני העלייה לסירה."}, stops:[
+    {t:"09:30", i:"fa-camera", title:"כיכר טרוקדרו", d:"נוף מושלם על מגדל אייפל — נקודת צילום", transport:"מטרו Trocadéro (קווים 6,9)", info:"ארמון שאיו (Palais de Chaillot) נבנה ב-1937 לתערוכה העולמית."},
+    {t:"10:30", i:"fa-fish", title:"אקווריום פריז (Cinéaqua)", d:"ממש ליד טרוקדרו (10:30–12:30)", info:"האקווריום הראשון נפתח כאן ב-1878; שופץ לחלוטין ב-2006 והפך לתת-קרקעי."},
+    {t:"13:00", i:"fa-utensils", title:"צהריים ליד שאן דה מארס", d:"", info:"השדה נבנה במאה ה-18 כשטח אימונים צבאי, לפני שהפך לגן הציבורי הענק לרגלי מגדל אייפל."},
+    {t:"14:30", i:"fa-torii-gate", title:"פסל החירות (העתק)", d:"Île aux Cygnes — מבט מלמטה", transport:"מטרו Bir-Hakeim (קו 6) או RER Champ de Mars", info:"מתנה מקהילת האמריקאים בפריז ב-1889, גרסה מוקטנת של הפסל בניו יורק."},
+    {t:"16:30", i:"fa-ship", title:"באטו מוש — שיט על הסן", d:"יציאה מ-Port de la Conférence, ליד Pont de l'Alma (רובע 8); יפה לקראת שקיעה. חלופות: Bateaux Parisiens או Vedettes du Pont Neuf", transport:"מטרו Alma-Marceau (קו 9)", info:"סיורי הסירות הזכוכית פועלים מאז 1949 ועוברים ליד רוב האתרים המרכזיים של פריז."},
+  ]},
+  { n:8, title:"קניות, פסאז׳ים ופרידה", date:"שני · 26.4", note:"טיסה ב-22:30 — יום מלא", type:"normal", weather:{temp:"8°–16°", tip:"יום פנימי ברובו (קניון, מוזיאון) — מזג האוויר פחות קריטי, אבל שווה מעיל קליל למעברים בחוץ."}, stops:[
+    {t:"08:00", i:"fa-suitcase-rolling", title:"שמירת חפצים — City Locker Paris", d:"Uber ל-33 Rue Godot de Mauroy, 75009 (סניף Opéra) — נפתח 08:00, חובה להזמין מקום מראש. כל תא מתאים למזוודה גדולה + 2 טרולי, לתכנן לפי כמות הציוד"},
+    {t:"בוקר", i:"fa-store", title:"Galeries Lafayette", d:"40 Bd Haussmann, 75009 — כיפת ויטראז׳ מרהיבה במרכז החנות + מרפסת גג (rooftop) עם נוף פנורמי על האופרה ופריז", transport:"מטרו Chaussée d'Antin-La Fayette (קווים 7,9) או Opéra", info:"נפתחה ב-1912 עם כיפת זכוכית מרהיבה בסגנון ארט-נובו — עדיין אחת הידועות בעולם.", gluten:"ליד: Copains — Opéra (9 Ave de l'Opéra), מאפייה שלמה ללא גלוטן"},
+    {t:"11:30", i:"fa-toy-brick", title:"Passage des Princes", d:"5 Bd des Italiens, 75002 — חנות הצעצועים JouéClub, אחד הפסאז׳ים ההיסטוריים המקוריים", transport:"מטרו Grands Boulevards (קווים 8,9)"},
+    {t:"12:15", i:"fa-store", title:"Passage des Panoramas", d:"11 Bd Montmartre, 75002 — הפסאז׳ המקורה העתיק בפריז (1799), מסעדות ובולים ואספנות", info:"פסאז׳ פנורמה נבנה ב-1799 — הפסאז׳ המקורה העתיק ביותר בפריז."},
+    {t:"13:00", i:"fa-cookie", title:"מוזיאון השוקולד + צהריים", d:"Choco-Story Paris — 28 Bd de Bonne Nouvelle, 75010", transport:"מטרו Cadet (קו 7) או Le Peletier", info:"מוזיאון פרטי המספר את תולדות השוקולד מאמריקה הקדם-קולומביאנית ועד פריז — כולל הדגמות שוקולטייה חיות."},
+    {t:"אחה״צ", i:"fa-bag-shopping", title:"Westfield Forum des Halles", d:"101 Porte Berger, 75001 — קניות אחרונות במרכז", transport:"מטרו/RER Châtelet-Les Halles", info:"נבנה על שוק המזון ההיסטורי 'הבטן של פריז' שנהרס ב-1971.", gluten:"סביבה: Copains — Tiquetonne ו-Grom — Montorgueil, שניהם 100% ללא גלוטן"},
+    {t:"19:00", i:"fa-plane-departure", title:"איסוף חפצים → CDG", d:"חזרה ל-City Locker לאיסוף המזוודות, ואז מונית/Uber; צ׳ק-אין ~19:30 לטיסה 22:30 (LY326)"},
+  ]},
+];
+
+const keyDecisions = [
+  {icon:"fa-umbrella-beach", title:"חופשת אביב בצרפת", desc:"זונים A ו-B בחופשה בתקופת הטיול; פריז (זון C) חוזרת ללימודים ב-19.4 → עומס תיירות פנים, כדאי להזמין הכל מראש."},
+  {icon:"fa-castle", title:"דיסני באמצע השבוע", desc:"שובץ לימים ד׳–ה׳ (21–22.4): לא בתחילת הטיול, לא בסופ״ש, ובימים הכי פחות עמוסים."},
+  {icon:"fa-church", title:"נוטרדאם נפתחה מחדש", desc:"מאז 12/2024. הכניסה חינם, אך כדאי להזמין חלון-זמן מראש כדי לדלג על התור."},
+  {icon:"fa-building-circle-xmark", title:"פומפידו סגור (2025–2030)", desc:"במקומו נבחר Atelier des Lumières — חוויית אמנות immersive, גם מתאימה יותר לגיל הילדים."},
+];
+
+const optional = [
+  {title:"עלייה למגדל אייפל", desc:"לא נכלל בתוכנית; אם בכל זאת — להזמין מראש לערב יום 7."},
+  {title:"הלובר", desc:"אם רוצים ׳מוזיאון גדול׳ אחד: ביקור ממוקד של שעתיים (מונה ליזה, ונוס). לשלב ביום 6 או 8."},
+  {title:"מוזיאון הקסמים", desc:"במרה, שעות מוגבלות. לשלב ביום 6 אם נשאר זמן ואנרגיה."},
+  {title:"יער בולון + Jardin d'Acclimatation", desc:"פארק שעשועים לילדים. חלופה ליום 5 אחה״צ (יש כבר 2 ימי דיסני + גן חיות)."},
+];
+
+const glutenFree = [
+  {icon:"fa-bread-slice", name:"Copains — סניף Abbesses", loc:"8 Rue des Abbesses · יום 1, מונמארטר", desc:"מאפייה שלמה ללא גלוטן — כל המוצרים בחנות בטוחים, כולל בגט, קרואסון ומאפי צהריים. אידיאלי לפני העלייה לסקרה-קר."},
+  {icon:"fa-mug-saucer", name:"Café Mareva — מונמארטר", loc:"27 Rue de Clignancourt · יום 1", desc:"בית קפה מטבח צרפתי-פולינזי, 100% ללא גלוטן בכל התפריט — ארוחות בוקר וצהריים קלילות."},
+  {icon:"fa-bread-slice", name:"Chambelland", loc:"רובע 11 · יום 5", desc:"מאפייה שלמה ללא גלוטן שטוחנת בעצמה קמח אורז וכוסמת — כל מה שבתפריט בטוח, ליד רחוב Voltaire."},
+  {icon:"fa-ice-cream", name:"Grom — סניף Rue Soufflot", loc:"רובע 5 · יום 6, ליד Jardin des Plantes", desc:"גלידרייה שכל הטעמים וכל הגביעים בה ללא גלוטן — לא צריך אפילו לשאול."},
+  {icon:"fa-ice-cream", name:"Grom — סניף Vieille du Temple", loc:"המארה · יום 6, קרוב לנוטרדאם", desc:"סניף נוסף של אותה גלידרייה שכולה ללא גלוטן, במרחק הליכה מהאי סן-לואי."},
+  {icon:"fa-bowl-food", name:"NoGlu — Pont Traversé", loc:"ליד לוקסמבורג · יום 6", desc:"מסעדה שלמה ללא גלוטן, כולל מנות אטריות ולחם — כל התפריט בטוח, מומלץ להזמין מקום."},
+  {icon:"fa-bowl-food", name:"Mon Resto Sans Gluten", loc:"77 Rue Saint-Maur · אזור המארה", desc:"מסעדה צמחונית-טבעונית שכולה ללא גלוטן, ארוחות צהריים וערב."},
+  {icon:"fa-bread-slice", name:"Copains — סניף Opéra", loc:"9 Ave de l'Opéra · יום 8, ליד Galeries Lafayette", desc:"עוד סניף של המאפייה השלמה ללא גלוטן — נקודת עצירה מושלמת ליד הקניות."},
+  {icon:"fa-bread-slice", name:"Copains — סניף Tiquetonne", loc:"60 Rue Tiquetonne · יום 8, ליד Forum des Halles", desc:"סניף נוסף, קרוב לפסאז׳ים ולשופינג של יום 8."},
+  {icon:"fa-ice-cream", name:"Grom — סניף Montorgueil", loc:"רובע 2 · יום 8, ליד Forum des Halles", desc:"עוד סניף של הגלידרייה כולה-ללא-גלוטן, קרוב לפסאז׳ים."},
+  {icon:"fa-cake-candles", name:"Helmut Newcake", loc:"קונדיטוריה שלמה ללא גלוטן", desc:"כל העוגות והמאפים המתוקים בחנות ללא גלוטן — כתובת גיבוי טובה בכל אזור."},
+];
+
+/* Map data — approximate coordinates for planning purposes */
+const mapPoints = {
+  hotel: [
+    {name:"המלון · Rue Duhesme", lat:48.8908, lng:2.3440},
+  ],
+  sights: [
+    {name:"סקרה-קר ומונמארטר", lat:48.8867, lng:2.3431},
+    {name:"הפארק הזואולוגי (וינסן)", lat:48.8286, lng:2.4131},
+    {name:"Atelier des Lumières", lat:48.8598, lng:2.3703},
+    {name:"Cité des Sciences · La Villette", lat:48.8964, lng:2.3878},
+    {name:"קתדרלת נוטרדאם", lat:48.8530, lng:2.3499},
+    {name:"סנט-שאפל", lat:48.8554, lng:2.3450},
+    {name:"גלריית האבולוציה · Jardin des Plantes", lat:48.8440, lng:2.3590},
+    {name:"Tour Montparnasse", lat:48.8422, lng:2.3219},
+    {name:"כיכר טרוקדרו", lat:48.8626, lng:2.2876},
+    {name:"אקווריום פריז (Cinéaqua)", lat:48.8625, lng:2.2870},
+    {name:"פסל החירות · Île aux Cygnes", lat:48.8508, lng:2.2792},
+    {name:"תחנת באטו מוש · Pont de l'Alma", lat:48.8639, lng:2.3006},
+    {name:"Galeries Lafayette", lat:48.8737, lng:2.3323},
+    {name:"Passage des Panoramas/Princes", lat:48.8712, lng:2.3418},
+    {name:"מוזיאון השוקולד", lat:48.8698, lng:2.3487},
+    {name:"Forum des Halles", lat:48.8625, lng:2.3469},
+  ],
+  disney: [
+    {name:"דיסנילנד פריז", lat:48.8672, lng:2.7833},
+  ],
+  gluten: [
+    {name:"Copains — Abbesses", lat:48.8848, lng:2.3387},
+    {name:"Café Mareva — מונמארטר", lat:48.8890, lng:2.3448},
+    {name:"Chambelland", lat:48.8636, lng:2.3778},
+    {name:"Grom — Rue Soufflot", lat:48.8462, lng:2.3427},
+    {name:"Grom — Vieille du Temple", lat:48.8571, lng:2.3583},
+    {name:"Grom — Montorgueil", lat:48.8657, lng:2.3475},
+    {name:"NoGlu — Pont Traversé", lat:48.8489, lng:2.3320},
+    {name:"Mon Resto Sans Gluten", lat:48.8636, lng:2.3782},
+    {name:"Copains — Opéra", lat:48.8687, lng:2.3324},
+    {name:"Copains — Tiquetonne", lat:48.8652, lng:2.3467},
+    {name:"Helmut Newcake", lat:48.8698, lng:2.3663},
+  ],
+};
+const mapCategories = [
+  {key:"hotel", label:"המלון", color:"#e0446b", icon:"fa-house"},
+  {key:"sights", label:"אטרקציות ואתרים", color:"#3a86ff", icon:"fa-landmark"},
+  {key:"disney", label:"דיסנילנד", color:"#8338ec", icon:"fa-wand-magic-sparkles"},
+  {key:"gluten", label:"ללא גלוטן 100%", color:"#00a896", icon:"fa-bread-slice"},
+];
+
+const attractionsInfo = [
+  { day:3, park:"Disneyland Park", rides:[
+    {icon:"fa-train", name:"Big Thunder Mountain", desc:"רכבת הרים במכרה נטוש — טלטולים ומהירות, אבל בלי היפוכים", scary:3, height:"102 ס״מ"},
+    {icon:"fa-ghost", name:"Phantom Manor", desc:"בית רפאים אפל ואטמוספרי — יותר מסתורי ומאיים מאשר מפחיד ממש", scary:3, height:"אין מגבלת גובה", ageNote:"עלול להיות עוצמתי לילדים רגישים"},
+    {icon:"fa-map", name:"Peter Pan's Flight", desc:"טיסה קסומה מעל לונדון בספינה מעופפת", scary:1, height:"אין מגבלת גובה"},
+    {icon:"fa-rocket", name:"Star Wars Hyperspace Mountain", desc:"רכבת הרים חשוכה עם שיגור מהיר והיפוכים — האטרקציה האינטנסיבית ביותר בפארק הקלאסי", scary:4, height:"120 ס״מ", ageNote:"גיל מומלץ 10+"},
+    {icon:"fa-vr-cardboard", name:"Star Tours", desc:"סימולטור תנועה תלת-מימדי בעולם מלחמת הכוכבים", scary:2, height:"102 ס״מ", ageNote:"גילאי 3–7 עם מבוגר"},
+    {icon:"fa-ship", name:"Pirates of the Caribbean", desc:"שיט דרך סצנות פיראטים — קטע חשוך וקולני קצר", scary:2, height:"אין מגבלת גובה"},
+    {icon:"fa-skull", name:"Indiana Jones et le Temple du Péril", desc:"רכבת הרים חיצונית עם לופ אחד — המתקן האינטנסיבי ביותר באתר", scary:5, height:"140 ס״מ", ageNote:"גיל מומלץ 8+"},
+  ]},
+  { day:4, park:"Disney Adventure World", rides:[
+    {icon:"fa-snowflake", name:"Frozen Ever After", desc:"שיט משפחתי רגוע דרך עולם 'לשבור את הקרח' — הכוכבת החדשה של הפארק", scary:1, height:"אין מגבלת גובה"},
+    {icon:"fa-bolt", name:"Avengers Assemble: Flight Force", desc:"רכבת הרים משוגרת — המהירה ביותר מבין רכבות ההרים של דיסני באירופה", scary:4, height:"120 ס״מ"},
+    {icon:"fa-water", name:"Crush's Coaster", desc:"רכבת הרים מסתובבת בהשראת 'למצוא את נמו' — מסחררת", scary:3, height:"107 ס״מ", ageNote:"לא מומלץ מתחת לגיל 7 (בגלל הסיבוב)"},
+    {icon:"fa-arrows-up-down", name:"RC Racer", desc:"מתקן מטוטלת בצורת חצי-צינור בהשראת סיפור צעצוע — תחושת ריחוף בשיא", scary:3, height:"120 ס״מ"},
+  ]},
+];
+
+const transport = [
+  {icon:"fa-plane", title:"הטיסות (אל על)", desc:"הלוך: LY221, 19.4.27, יציאה 07:30 ← נחיתה CDG 11:30. חזור: LY326, 26.4.27, יציאה מ-CDG 22:30 ← נחיתה בארץ 03:55. מס׳ הזמנה: XAS6VS."},
+  {icon:"fa-ticket", title:"כרטיס Navigo Semaine", desc:"כרטיס שבועי (תקף שני–ראשון) לכל בני המשפחה — כולל נסיעה משדה התעופה למלון וגם לדיסנילנד. להוריד את אפליקציית Île-de-France Mobilités ולרכוש כרטיס לכל אחד. אין הנחות ילדים."},
+  {icon:"fa-calendar-day", title:"יום שני 26.4 — כרטיס נפרד", desc:"ה-Navigo Semaine לא תקף ביום שני (יום החזרה) — צריך לקנות בנפרד כרטיס Navigo Jour שכולל נסיעה לשדה התעופה."},
+  {icon:"fa-triangle-exclamation", title:"הדירה — טרם סופי", desc:"עדיין בין שתי אפשרויות: (1) Sloth Loft Montmartre — Rue Duhesme 18, רובע 18. (2) LuxAppart-Paris — 218 rue du Faubourg Saint-Antoine, רובע 11. ⚠️ כל מסלולי התחבורה היומיים באפליקציה בנויים לפי אפשרות 1 (מונמארטר) — אם תיבחר אפשרות 2, צריך לעדכן אותם."},
+  {icon:"fa-suitcase-rolling", title:"שמירת חפצים — לפי דירה", desc:"אופציה 1 (מונמארטר): Bounce Luggage Storage, 7 Rue Aristide Bruant — RER B מ-CDG ל-Gare du Nord ← הליכה 8 דק׳ ל-La Chapelle ← מטרו קו 2 ל-Blanche ← הליכה 7 דק׳/Uber. אופציה 2 (רובע 11): Stasher Luggage Storage, 215 Rue du Faubourg Saint-Antoine."},
+];
+
+const checklistItems = [
+  "דיסנילנד — כרטיסים + Premier Access",
+  "נוטרדאם — חלון-זמן (חינם)",
+  "סנט-שאפל",
+  "Tour Montparnasse — Top of the City",
+  "אקווריום פריז (Cinéaqua)",
+  "Atelier des Lumières",
+  "באטו מוש",
+  "לבדוק לוח עומסים של דיסני קרוב לתאריך",
+  "להוריד אפליקציות: Disneyland Paris, Bonjour RATP, Maps",
+  "נשנושים ללא גלוטן ובקבוק מים בתיק",
+];
+
+const packingMust = [
+  "דרכונים — בתוקף, ותמונה סרוקה בענן/במייל",
+  "כרטיסי טיסה והזמנות (מלון, דיסני) — מודפס או שמור בטלפון",
+  "ביטוח נסיעות + מספרי חירום",
+  "כרטיסי אשראי + מעט מזומן ביורו",
+  "תרופות אישיות + מרשמים רפואיים",
+  "מתאם שקע אירופי (Type E/F) + מטענים",
+  "נעליים נוחות ושבורות-פנימה להליכה מרובה",
+  "מעיל קליל עמיד במים",
+  "רשימת אלרגיות בכתב — בעברית ובצרפתית (ללא גלוטן)",
+];
+
+const packingNice = [
+  "מטרייה קומפקטית",
+  "כרית נסיעה + אטמי אוזניים לטיסה",
+  "נשנושים ללא גלוטן לשעת חירום",
+  "פאוור בנק (סוללה ניידת)",
+  "תיק גב קטן ליום (day pack)",
+  "משחקי כיס / ספר לזמן המתנה בתורים",
+  "משקפי שמש",
+  "בקבוק מים לשימוש חוזר",
+  "שקיות ניילון לבגדים רטובים או נעליים",
+  "מגבונים לחים / ג׳ל אלכוהול",
+];
+
+const vocabulary = [
+  {cat:"נימוס בסיסי", words:[
+    {fr:"Bonjour", pr:"בּוֹנְז׳וּר", he:"שלום / בוקר טוב"},
+    {fr:"Bonsoir", pr:"בּוֹנְסוּאָר", he:"ערב טוב"},
+    {fr:"Merci (beaucoup)", pr:"מֶרְסִי (בּוֹקוּ)", he:"תודה (רבה)"},
+    {fr:"S'il vous plaît", pr:"סִיל וּ פְּלֶה", he:"בבקשה"},
+    {fr:"Pardon / Excusez-moi", pr:"פַּרְדוֹן / אֶקְסְקִיזֶה מוּאָה", he:"סליחה"},
+    {fr:"Au revoir", pr:"אוֹ רְווּאָר", he:"להתראות"},
+    {fr:"Oui / Non", pr:"וִוי / נוֹן", he:"כן / לא"},
+  ]},
+  {cat:"במסעדה — חשוב מאוד", words:[
+    {fr:"Sans gluten", pr:"סָאן גְלוּטֶן", he:"ללא גלוטן"},
+    {fr:"Une allergie", pr:"אוּן אָלֶרְגִי", he:"אלרגיה"},
+    {fr:"Une table pour quatre", pr:"אוּן טָאבְּל פּוּר קָאטְר", he:"שולחן לארבעה"},
+    {fr:"L'addition, s'il vous plaît", pr:"לָאדִיסְיוֹן סִיל וּ פְּלֶה", he:"את החשבון, בבקשה"},
+    {fr:"C'est délicieux", pr:"סֶה דֶלִיסְיֶה", he:"זה טעים מאוד"},
+    {fr:"Bon appétit", pr:"בּוֹן אָפֶּטִי", he:"בתיאבון"},
+  ]},
+  {cat:"בדרכים ובתחבורה", words:[
+    {fr:"Où est...?", pr:"אוּ אֶה...?", he:"איפה נמצא...?"},
+    {fr:"La station de métro", pr:"לָה סְטָסְיוֹן דֶה מֶטְרוֹ", he:"תחנת המטרו"},
+    {fr:"Un ticket / un billet", pr:"אָן טִיקֶה / אָן בִּיֶה", he:"כרטיס נסיעה"},
+    {fr:"Combien ça coûte?", pr:"קוֹמְבְּיָאן סָה קוּט?", he:"כמה זה עולה?"},
+    {fr:"Je ne comprends pas", pr:"ז׳ה נֶה קוֹמְפְּרָן פָּה", he:"אני לא מבין/ה"},
+    {fr:"Parlez-vous anglais?", pr:"פַּרְלֶה וּ אָנְגְלֶה?", he:"אתם מדברים אנגלית?"},
+    {fr:"À droite / à gauche", pr:"אָה דְרוּאָט / אָה גוֹש", he:"ימינה / שמאלה"},
+    {fr:"Tout droit", pr:"טוּ דְרוּאָ", he:"ישר"},
+    {fr:"C'est loin?", pr:"סֶה לוּאָן?", he:"זה רחוק?"},
+    {fr:"Où sont les toilettes?", pr:"אוּ סוֹן לֶה טוּאָלֶט?", he:"איפה השירותים?"},
+    {fr:"Je voudrais...", pr:"ז׳ה וּוּדְרֶה...", he:"אני רוצה... (בנימוס)"},
+  ]},
+  {cat:"מספרים", words:[
+    {fr:"Un, deux, trois", pr:"אָן, דֶה, טְרוּאָ", he:"1, 2, 3"},
+    {fr:"Quatre, cinq, six", pr:"קָאטְר, סָאנְק, סִיס", he:"4, 5, 6"},
+    {fr:"Sept, huit, neuf, dix", pr:"סֶט, וִוית, נֶף, דִיס", he:"7, 8, 9, 10"},
+    {fr:"Vingt", pr:"וָואן", he:"20"},
+    {fr:"Cinquante", pr:"סָאנְקָאנְט", he:"50"},
+    {fr:"Cent", pr:"סָאן", he:"100"},
+  ]},
+  {cat:"למקרה חירום", words:[
+    {fr:"Au secours!", pr:"אוֹ סְקוּר!", he:"הצילו!"},
+    {fr:"J'ai besoin d'un médecin", pr:"ז׳ֶה בְּזוּאָן דָאן מֶדְסָאן", he:"אני צריך/ה רופא"},
+    {fr:"Appelez la police", pr:"אַפְּלֶה לָה פּוֹלִיס", he:"תתקשרו למשטרה"},
+  ]},
+];
+
+/* Games data */
+const hangmanWords = [
+  {w:"מונמארטר", hint:"הרובע הבוהמייני עם הבזיליקה הלבנה"},
+  {w:"דיסנילנד", hint:"הפארק שאנחנו מבקרים בו יומיים"},
+  {w:"קרואסון", hint:"מאפה צרפתי חמאתי קלאסי"},
+  {w:"נוטרדאם", hint:"הקתדרלה שנפתחה מחדש ב-2024"},
+  {w:"אייפל", hint:"המגדל המפורסם ביותר של פריז"},
+  {w:"שוקולד", hint:"יש לו מוזיאון שלם ביום 8"},
+  {w:"מטרו", hint:"אמצעי התחבורה העיקרי בעיר"},
+  {w:"סן", hint:"הנהר שעליו שטים בבאטו מוש"},
+];
+
+const wordSearchWords = ["פריז","מטרו","דיסני","אייפל","קרואסון","לובר","סן"];
+
+const sudokuPuzzle = [
+  [5,3,0, 0,7,0, 0,0,0],
+  [6,0,0, 1,9,5, 0,0,0],
+  [0,9,8, 0,0,0, 0,6,0],
+  [8,0,0, 0,6,0, 0,0,3],
+  [4,0,0, 8,0,3, 0,0,1],
+  [7,0,0, 0,2,0, 0,0,6],
+  [0,6,0, 0,0,0, 2,8,0],
+  [0,0,0, 4,1,9, 0,0,5],
+  [0,0,0, 0,8,0, 0,7,9],
+];
+const sudokuSolution = [
+  [5,3,4, 6,7,8, 9,1,2],
+  [6,7,2, 1,9,5, 3,4,8],
+  [1,9,8, 3,4,2, 5,6,7],
+  [8,5,9, 7,6,1, 4,2,3],
+  [4,2,6, 8,5,3, 7,9,1],
+  [7,1,3, 9,2,4, 8,5,6],
+  [9,6,1, 5,3,7, 2,8,4],
+  [2,8,7, 4,1,9, 6,3,5],
+  [3,4,5, 2,8,6, 1,7,9],
+];
+
+const quizQuestions = [
+  {q:"איזו קתדרלה מפורסמת נפתחה מחדש ב-2024?", opts:["נוטרדאם","סנט-שאפל","סאקרה-קר"], correct:0},
+  {q:"מה השם הצרפתי לשיט על הסן?", opts:["באטו מוש","פֶּטִיט בָּטוֹ","קרואזייר דה לוקס"], correct:0},
+  {q:"מה זה Chambelland?", opts:["מאפייה 100% ללא גלוטן","חנות צעצועים","מוזיאון שוקולד"], correct:0},
+  {q:"איזה גן חיות נמצא בווינסן (מזרח פריז)?", opts:["הפארק הזואולוגי של פריז","גן החיות של ורסאי","ספארי פריז"], correct:0},
+  {q:"מאיפה יוצא באטו מוש?", opts:["Pont de l'Alma","מגדל אייפל","נוטרדאם"], correct:0},
+  {q:"מה יש בקומת הגג של Galeries Lafayette?", opts:["גג תצפית","גלידרייה","פינת ילדים"], correct:0},
+  {q:"באיזו שנה נבנתה סנט-שאפל?", opts:["1248","1789","1889"], correct:0},
+  {q:"כמה גובה מגדל Tour Montparnasse?", opts:["210 מ׳","330 מ׳","150 מ׳"], correct:0},
+  {q:"איך אומרים 'ללא גלוטן' בצרפתית?", opts:["Sans gluten","Bon appétit","L'addition"], correct:0},
+  {q:"מה אומרים כדי לבקש את החשבון במסעדה?", opts:["L'addition, s'il vous plaît","Où est...?","Bonsoir"], correct:0},
+  {q:"איך אומרים 'תודה רבה' בצרפתית?", opts:["Merci beaucoup","Au revoir","Pardon"], correct:0},
+  {q:"מה אומר 'Où est...?'", opts:["איפה נמצא...?","כמה זה עולה?","בתיאבון"], correct:0},
+  {q:"מאיזה קמח מכינים גאלט מסורתית מבְּרֶטָאן?", opts:["קמח כוסמת (sarrasin)","קמח חיטה","קמח שקדים"], correct:0},
+  {q:"מהו הנהר שחוצה את פריז?", opts:["הסן","הרון","הלואר"], correct:0},
+  {q:"איזה מגדל מפורסם נבנה לתערוכה העולמית של 1889?", opts:["מגדל אייפל","Tour Montparnasse","ארמון שאיו"], correct:0},
+  {q:"מה זה קרואסון מבחינת סוג הבצק?", opts:["בצק עלים עם חמאה (viennoiserie)","בצק שמרים מתוק","בצק פריך"], correct:0},
+  {q:"איך קוראים לשוק המזון ההיסטורי שעמד במקום Forum des Halles?", opts:["'הבטן של פריז'","'לב הגן'","'שוק המלכה'"], correct:0},
+  {q:"מהו הפסאז׳ המקורה העתיק ביותר בפריז?", opts:["Passage des Panoramas","Passage des Princes","Galerie Vivienne"], correct:0},
+  {q:"מה שמו של הגן הבוטני העתיק שבו נמצאת גלריית האבולוציה?", opts:["Jardin des Plantes","Jardin du Luxembourg","Jardin des Tuileries"], correct:0},
+  {q:"איזה רובע נחשב לרובע הבוהמייני-אמנותי המפורסם?", opts:["מונמארטר","הרובע הלטיני","המארה"], correct:0},
+];
+
+/* ---------- STATE (in-memory only, no localStorage) ---------- */
+let state = {
+  view: "itinerary",
+  openDay: 1,
+  checked: new Set(),
+  packMust: new Set(),
+  packNice: new Set(),
+  quizIndex: 0,
+  score: 0,
+  answered: false,
+  gameTab: "hangman",
+  hangman: null,
+  wordSearch: null,
+  sudoku: null,
+  mapLayers: { hotel:true, sights:true, disney:false, gluten:true },
+};
+let leafletMap = null;
+let leafletLayerGroups = {};
+
+/* ---------- RENDER ---------- */
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view === state.view);
+  });
+  const main = document.getElementById('main');
+  if(leafletMap){ leafletMap.remove(); leafletMap = null; leafletLayerGroups = {}; }
+  if(state.view === 'itinerary') main.innerHTML = renderItinerary();
+  else if(state.view === 'disney') main.innerHTML = renderDisney();
+  else if(state.view === 'gluten') main.innerHTML = renderGluten();
+  else if(state.view === 'checklist') main.innerHTML = renderChecklist();
+  else if(state.view === 'vocab') main.innerHTML = renderVocab();
+  else if(state.view === 'map') main.innerHTML = renderMap();
+  else if(state.view === 'games') main.innerHTML = renderGames();
+  else if(state.view === 'quiz') main.innerHTML = renderQuiz();
+  attachHandlers();
+  if(state.view === 'map') setTimeout(initMap, 0);
+}
+
+function renderItinerary(){
+  let html = `<div class="section-title">שמונה ימים בפריז</div>
+  <div class="section-sub">מונית מהשדה ← מונמארטר ← דיסני (יומיים) ← מרכז העיר ← קניות ופרידה</div>
+
+  <div class="card" style="background:linear-gradient(135deg,#e8f2ff,#dceaff); border-color:#c7dbff;">
+    <h3><i class="fa-solid fa-cloud-sun" style="color:var(--sky);"></i>מזג אוויר צפוי — אפריל בפריז</h3>
+    <p>בממוצע היסטורי: ימים ~14–17°, לילות ~5–8°, וכ-12–15 ימי גשם קליל-בינוני לאורך החודש (לא בדרך כלל סופות). מזג האוויר הפכפך — אפשר גם יום שמש חמים וגם יום קריר וגשום באותו שבוע.</p>
+    <p style="margin-top:8px;"><b>איך להתכונן:</b> שכבות שאפשר להוריד ולהוסיף, מעיל קליל עמיד במים, מטרייה קומפקטית, ונעליים נוחות להליכה מרובה. אלה ממוצעים היסטוריים בלבד — לא תחזית מדויקת — כדאי לבדוק תחזית אמיתית כשבוע-שבועיים לפני הטיסה.</p>
+  </div>
+
+  <div class="timeline">`;
+  days.forEach((d,idx)=>{
+    const open = state.openDay === d.n;
+    const themeClass = d.type === 'disney' ? '' : `theme-${idx % 5}`;
+    html += `<div class="day-card ${open?'open':''} ${themeClass}" data-day="${d.n}">
+      <div class="day-head ${d.type==='disney'?'disney':''}">
+        <div class="day-stamp">${d.n}</div>
+        <div class="day-head-text">
+          <div class="d-title">${d.title}</div>
+          <div class="d-date">${d.date}</div>
+        </div>
+        ${d.weather ? `<div class="day-temp"><i class="fa-solid fa-temperature-half"></i>${d.weather.temp}</div>` : ''}
+        ${d.type==='disney' ? `<i class="fa-solid fa-star sparkle-star" style="top:8px; left:15%;"></i><i class="fa-solid fa-star sparkle-star" style="top:32px; left:75%; animation-delay:1s;"></i>` : ''}
+        <i class="fa-solid fa-chevron-down chev"></i>
+      </div>
+      <div class="day-body">
+        ${d.note ? `<div class="day-note">${d.note}</div>` : ''}
+        ${d.weather ? `<div class="day-weather-tip"><i class="fa-solid fa-cloud-sun-rain"></i><div><b>${d.weather.temp}</b> — ${d.weather.tip}</div></div>` : ''}
+        ${d.stops.map(s=>`
+          <div class="stop">
+            <div class="stop-time">${s.t}</div>
+            <div class="stop-icon"><i class="fa-solid ${s.i}"></i></div>
+            <div class="stop-text">
+              <div class="stop-title">${s.title}</div>
+              ${s.d ? `<div class="stop-desc">${s.d}</div>` : ''}
+              ${s.transport ? `<div class="stop-transport"><i class="fa-solid fa-train-subway"></i>${s.transport}</div>` : ''}
+              ${s.gluten ? `<div class="stop-gluten"><i class="fa-solid fa-bread-slice"></i>${s.gluten}</div>` : ''}
+              ${s.info ? `<div class="stop-info"><i class="fa-solid fa-book-open"></i>${s.info}</div>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  });
+  html += `</div>
+
+  <div class="section-title" style="margin-top:22px;">החלטות מפתח</div>
+  <div class="section-sub">הדברים שמשפיעים על כל התכנון</div>`;
+  keyDecisions.forEach(k=>{
+    html += `<div class="card"><h3><i class="fa-solid ${k.icon}"></i>${k.title}</h3><p>${k.desc}</p></div>`;
+  });
+
+  html += `<div class="section-title" style="margin-top:22px;">אופציות גמישות</div>
+  <div class="section-sub">מה שלא נכנס לתוכנית הראשית — ואיפה לשלב</div>`;
+  optional.forEach(o=>{
+    html += `<div class="card"><h3>${o.title}</h3><p>${o.desc}</p></div>`;
+  });
+
+  html += `<div class="section-title" style="margin-top:22px;">תחבורה ולוגיסטיקה</div>`;
+  transport.forEach(t=>{
+    html += `<div class="card"><h3><i class="fa-solid ${t.icon}"></i>${t.title}</h3><p>${t.desc}</p></div>`;
+  });
+
+  return html;
+}
+
+function renderDisney(){
+  return `
+  <div class="disney-hero">
+    <i class="fa-solid fa-castle bg-icon"></i>
+    <h2>שני ימים בדיסנילנד פריז</h2>
+    <p>יום 3 (21.4) — Disneyland Park · יום 4 (22.4) — Disney Adventure World (לשעבר Walt Disney Studios, עם עולם פרוזן חדש). שובצו באמצע השבוע כדי להימנע מהעומס של סופ״ש וחופשות בית ספר.</p>
+  </div>
+  <div class="card" style="background:linear-gradient(135deg,#fff8e1,#fff3cd); border-color:#ffe29a;">
+    <h3><i class="fa-solid fa-triangle-exclamation" style="color:#c98a00;"></i>עדכון חשוב</h3>
+    <p>ב-2026 שונה שם פארק ה-Walt Disney Studios ל-<b>Disney Adventure World</b>, ונוסף אליו עולם פרוזן (World of Frozen) עם האטרקציה Frozen Ever After — כוכבת הפארק החדשה. כדאי לבדוק שוב סמוך למועד הטיול באפליקציית Disneyland Paris, כי דברים עוד עשויים להשתנות עד אפריל 2027.</p>
+  </div>
+
+  <div class="section-title" style="margin-top:6px;">סדר מומלץ · יום 3 · Disneyland Park</div>
+  <div class="card">
+    <ol class="touring-list">
+      <li><b>רוצו ישר ל-Big Thunder Mountain</b> (פרונטירלנד) — האטרקציה הכי מבוקשת בפארק, התור מתארך תוך דקות</li>
+      <li>מיד אחר כך — <b>Phantom Manor</b>, ממש לידה</li>
+      <li>המשיכו לפנטזילנד ל-<b>Peter Pan's Flight</b> לפני שהתור מתפוצץ</li>
+      <li>נצלו את הבוקר לעוד אטרקציות משפחתיות בפנטזילנד</li>
+      <li>עברו לדיסקברילנד ל-<b>Hyperspace Mountain</b> (מסלול יחיד/Single Rider חוסך זמן) ואז Star Tours</li>
+      <li>צהריים בהזמנה מראש (תפריט ללא גלוטן)</li>
+      <li>אחה״צ: <b>Pirates of the Caribbean</b> (בדרך כלל זורם אחרי הצהריים) ו-Indiana Jones עם Single Rider</li>
+      <li>זמן רגוע: הטירה (גלריית הוויטראז׳ + La Tanière du Dragon) ו-Nautilus — לא דורשים תור ארוך</li>
+      <li>ערב: מקום קבוע למצעד/זיקוקים, להשלים מה שפספסתם</li>
+    </ol>
+  </div>
+
+  <div class="section-title" style="margin-top:6px;">סדר מומלץ · יום 4 · Disney Adventure World</div>
+  <div class="card">
+    <ol class="touring-list">
+      <li><b>רוצו ישר ל-Frozen Ever After</b> (עולם פרוזן) — התור הכי ארוך בפארק החדש, ב-10 דק׳ בבוקר מול 60–90 דק׳ אחר כך</li>
+      <li>אם יש תור וירטואלי לאנה ואלזה — הצטרפו אליו מיד בפתיחה</li>
+      <li>המשיכו ל-<b>Avengers Campus</b>: Avengers Assemble: Flight Force עם Single Rider</li>
+      <li>Crush's Coaster ו-RC Racer (Toy Story) — גם עם Single Rider</li>
+      <li>צהריים בהזמנה מראש (תפריט ללא גלוטן)</li>
+      <li>אחה״צ: Worlds of Pixar ואטרקציות שנותרו</li>
+      <li>אם יש כרטיס park-to-park — קפצו בערב לדיסנילנד להשלים מה שפספסתם אתמול</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h3><i class="fa-solid fa-list-ol"></i>כללי אצבע נוספים</h3>
+    <ul class="rule-list">
+      <li><i class="fa-solid fa-check"></i>הגיעו לפחות 30–45 דק׳ לפני פתיחת השערים הרשמית</li>
+      <li><i class="fa-solid fa-check"></i>הזמינו מסעדת table-service מראש וציינו אלרגיה לגלוטן</li>
+      <li><i class="fa-solid fa-check"></i>הורידו את אפליקציית Disneyland Paris למעקב תורים בזמן אמת</li>
+      <li><i class="fa-solid fa-check"></i>שקלו Premier Access רק לאטרקציה אחת-שתיים הכי מבוקשות (Big Thunder Mountain / Hyperspace Mountain)</li>
+      <li><i class="fa-solid fa-check"></i>זמן המצעד הוא הזדמנות טובה לרכוב על אטרקציות בפרונטירלנד — התור יורד משמעותית</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3><i class="fa-solid fa-train-subway"></i>איך מגיעים</h3>
+    <p>מטרו קו 12 מהמלון ← חיבור ל-RER A ← תחנת Marne-la-Vallée/Chessy (כ-45 דקות). יום 1 יציאה מומלצת 07:30, יום 2 מעט יותר מאוחר — 08:00.</p>
+    <span class="tag">כ-45 דק׳ מהמלון</span>
+  </div>
+  <div class="card">
+    <h3><i class="fa-solid fa-wheat-awn-circle-exclamation"></i>ללא גלוטן בדיסני</h3>
+    <p>תפריטי אלרגנים זמינים בשני הפארקים — יש להזמין מראש מסעדת table-service ולציין את האלרגיה בזמן ההזמנה.</p>
+  </div>
+
+  ${attractionsInfo.map(dayGroup => `
+    <div class="section-title" style="margin-top:22px;">המתקנים בפירוט · יום ${dayGroup.day} · ${dayGroup.park}</div>
+    <div class="section-sub">מה זה, כמה מפחיד, ומאיזה גובה</div>
+    ${dayGroup.rides.map(r => `
+      <div class="card ride-card">
+        <div class="ride-head">
+          <div class="ride-icon"><i class="fa-solid ${r.icon}"></i></div>
+          <div style="flex:1;">
+            <div class="ride-name">${r.name}</div>
+            <div class="scary-meter">${[1,2,3,4,5].map(n=>`<i class="fa-solid fa-ghost ${n<=r.scary?'on':''}"></i>`).join('')}<span class="scary-label">${scaryLabel(r.scary)}</span></div>
+          </div>
+        </div>
+        <p style="margin-top:8px;">${r.desc}</p>
+        <div class="ride-tags">
+          <span class="tag" style="background:linear-gradient(90deg,#dce8ff,#c7dbff); color:#1a4b8f;"><i class="fa-solid fa-ruler-vertical"></i> ${r.height}</span>
+          ${r.ageNote ? `<span class="tag">${r.ageNote}</span>` : ''}
+        </div>
+      </div>`).join('')}
+  `).join('')}`;
+}
+function scaryLabel(n){
+  return ["רגוע ומתאים לכולם","קליל, כמעט לא מפחיד","קצת מותח","מותח ואינטנסיבי","הכי חזק בפארק!"][n-1];
+}
+
+function renderGluten(){
+  let html = `<div class="section-title">ללא גלוטן · 100% בלבד</div>
+  <div class="section-sub">מקומות שכל התפריט בהם ללא גלוטן — אין צורך לבדוק, לשאול או לדאוג מזיהום צולב</div>
+  <div class="card">`;
+  glutenFree.forEach(g=>{
+    html += `<div class="gf-item">
+      <div class="gf-icon"><i class="fa-solid ${g.icon}"></i></div>
+      <div style="flex:1;">
+        <div class="gf-name-row"><div class="gf-name">${g.name}</div><span class="gf-badge">100%</span></div>
+        <div class="gf-loc">${g.loc}</div>
+        <div class="gf-desc">${g.desc}</div>
+      </div>
+    </div>`;
+  });
+  html += `</div>
+  <div class="card">
+    <h3><i class="fa-solid fa-circle-check" style="color:var(--sage);"></i>למה רק מקומות ייעודיים</h3>
+    <p>כל הכתובות ברשימה הן מקומות שהמטבח כולו ללא גלוטן — לא "יש אפשרות" אלא שאין שם גלוטן בכלל. זה אומר אפס סיכון לזיהום צולב, ואפשר להזמין מהתפריט בלי לשאול שאלות. עדיין שווה להזמין מקום מראש בסופ״שים.</p>
+  </div>`;
+  return html;
+}
+
+function renderChecklist(){
+  let html = `<div class="section-title">הזמנות שצריך לסגור</div>
+  <div class="section-sub">מה להזמין מראש — וטיפים שיחסכו זמן</div>
+  <div class="card">`;
+  checklistItems.forEach((item, idx)=>{
+    const done = state.checked.has(idx);
+    html += `<div class="check-item">
+      <div class="check-box ${done?'done':''}" data-group="bookings" data-check="${idx}">${done?'<i class="fa-solid fa-check" style="font-size:11px;"></i>':''}</div>
+      <div class="check-label ${done?'done':''}">${item}</div>
+    </div>`;
+  });
+  html += `</div>
+  <div class="section-sub" style="margin-top:6px;">${state.checked.size} מתוך ${checklistItems.length} הושלמו</div>
+
+  <div class="section-title" style="margin-top:22px;">רשימת ציוד · חובה</div>
+  <div class="section-sub">בלי זה לא יוצאים מהבית</div>
+  <div class="card">`;
+  packingMust.forEach((item, idx)=>{
+    const done = state.packMust.has(idx);
+    html += `<div class="check-item">
+      <div class="check-box ${done?'done':''}" data-group="packmust" data-check="${idx}">${done?'<i class="fa-solid fa-check" style="font-size:11px;"></i>':''}</div>
+      <div class="check-label ${done?'done':''}">${item}</div>
+    </div>`;
+  });
+  html += `</div>
+  <div class="section-sub" style="margin-top:6px;">${state.packMust.size} מתוך ${packingMust.length} ארוזים</div>
+
+  <div class="section-title" style="margin-top:22px;">רשימת ציוד · כדאי</div>
+  <div class="section-sub">משדרג את הטיול אבל לא קריטי</div>
+  <div class="card">`;
+  packingNice.forEach((item, idx)=>{
+    const done = state.packNice.has(idx);
+    html += `<div class="check-item">
+      <div class="check-box ${done?'done':''}" data-group="packnice" data-check="${idx}">${done?'<i class="fa-solid fa-check" style="font-size:11px;"></i>':''}</div>
+      <div class="check-label ${done?'done':''}">${item}</div>
+    </div>`;
+  });
+  html += `</div>
+  <div class="section-sub" style="margin-top:6px;">${state.packNice.size} מתוך ${packingNice.length} ארוזים</div>`;
+  return html;
+}
+
+function renderVocab(){
+  let html = `<div class="section-title">אוצר מילים בצרפתית</div>
+  <div class="section-sub">כמה ביטויים שכדאי להכיר לפני הטיול</div>`;
+  vocabulary.forEach(group=>{
+    html += `<div class="card">
+      <h3><i class="fa-solid fa-comments"></i>${group.cat}</h3>
+      <div class="vocab-list">
+      ${group.words.map(w=>`
+        <div class="vocab-item">
+          <div class="vocab-fr">${w.fr}</div>
+          <div class="vocab-pr">${w.pr}</div>
+          <div class="vocab-he">${w.he}</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+/* ---------- MAP ---------- */
+function renderMap(){
+  let html = `<div class="section-title">מפת הטיול</div>
+  <div class="section-sub">כל האתרים והמסעדות ללא גלוטן, מסומנים לפי צבע</div>
+  <div class="card" style="padding:8px;">
+    <div id="map-canvas"></div>
+  </div>
+  <div class="card">
+    <h3><i class="fa-solid fa-palette"></i>מקרא</h3>
+    <div class="map-legend">
+      ${mapCategories.map(c=>`
+        <label class="legend-item">
+          <input type="checkbox" class="legend-toggle" data-cat="${c.key}" ${state.mapLayers[c.key]?'checked':''}/>
+          <span class="legend-dot" style="background:${c.color};"></span>
+          <span class="legend-label">${c.label}</span>
+          <span class="legend-count">${mapPoints[c.key].length}</span>
+        </label>`).join('')}
+    </div>
+    <p style="margin-top:10px; font-size:11px; color:var(--muted);">המיקומים משוערים לצורך תכנון — לניווט מדויק להשתמש ב-Google Maps או Citymapper.</p>
+  </div>`;
+  return html;
+}
+
+function initMap(){
+  const canvas = document.getElementById('map-canvas');
+  if(!canvas || typeof L === 'undefined') return;
+  leafletMap = L.map('map-canvas', { scrollWheelZoom:false });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution:'© OpenStreetMap',
+    maxZoom:19,
+  }).addTo(leafletMap);
+
+  const allBounds = [];
+  mapCategories.forEach(cat=>{
+    const group = L.layerGroup();
+    mapPoints[cat.key].forEach(pt=>{
+      const marker = L.circleMarker([pt.lat, pt.lng], {
+        radius:9, fillColor:cat.color, color:'#fff', weight:2, fillOpacity:1
+      }).bindPopup(`<b>${pt.name}</b>`);
+      marker.addTo(group);
+    });
+    leafletLayerGroups[cat.key] = group;
+    if(state.mapLayers[cat.key]){
+      group.addTo(leafletMap);
+      mapPoints[cat.key].forEach(pt=>allBounds.push([pt.lat, pt.lng]));
+    }
+  });
+
+  if(allBounds.length){
+    leafletMap.fitBounds(allBounds, {padding:[24,24]});
+  } else {
+    leafletMap.setView([48.8687, 2.3450], 12);
+  }
+}
+
+/* ---------- GAMES ---------- */
+function renderGames(){
+  let html = `<div class="section-title">משחקי פריז</div>
+  <div class="section-sub">קצת כיף בדרך לצרפת</div>
+  <div class="game-tabs">
+    <button class="game-tab ${state.gameTab==='hangman'?'active':''}" data-game="hangman"><i class="fa-solid fa-person-rays"></i>איש תלוי</button>
+    <button class="game-tab ${state.gameTab==='wordsearch'?'active':''}" data-game="wordsearch"><i class="fa-solid fa-magnifying-glass"></i>תפזורת</button>
+    <button class="game-tab ${state.gameTab==='sudoku'?'active':''}" data-game="sudoku"><i class="fa-solid fa-table-cells"></i>סודוקו</button>
+  </div>`;
+  if(state.gameTab === 'hangman') html += renderHangman();
+  else if(state.gameTab === 'wordsearch') html += renderWordSearch();
+  else if(state.gameTab === 'sudoku') html += renderSudoku();
+  return html;
+}
+
+/* ---- Hangman ---- */
+function newHangman(){
+  const pick = hangmanWords[Math.floor(Math.random()*hangmanWords.length)];
+  state.hangman = { word: pick.w, hint: pick.hint, guessed: new Set(), wrong: 0, maxWrong: 6 };
+}
+function renderHangman(){
+  if(!state.hangman) newHangman();
+  const g = state.hangman;
+  const letters = "אבגדהוזחטיכלמנסעפצקרשת".split('');
+  const display = g.word.split('').map(ch => g.guessed.has(ch) ? ch : '_').join(' ');
+  const isWin = g.word.split('').every(ch => g.guessed.has(ch));
+  const isLose = g.wrong >= g.maxWrong;
+  const over = isWin || isLose;
+  return `
+  <div class="card" style="text-align:center;">
+    <svg viewBox="0 0 120 130" style="width:110px; height:120px;">
+      <line x1="10" y1="120" x2="90" y2="120" stroke="#8a7fb0" stroke-width="4"/>
+      <line x1="30" y1="120" x2="30" y2="10" stroke="#8a7fb0" stroke-width="4"/>
+      <line x1="30" y1="10" x2="80" y2="10" stroke="#8a7fb0" stroke-width="4"/>
+      <line x1="80" y1="10" x2="80" y2="25" stroke="#8a7fb0" stroke-width="4"/>
+      ${g.wrong>0?'<circle cx="80" cy="38" r="13" fill="none" stroke="var(--wine)" stroke-width="4"/>':''}
+      ${g.wrong>1?'<line x1="80" y1="51" x2="80" y2="85" stroke="var(--wine)" stroke-width="4"/>':''}
+      ${g.wrong>2?'<line x1="80" y1="60" x2="63" y2="75" stroke="var(--wine)" stroke-width="4"/>':''}
+      ${g.wrong>3?'<line x1="80" y1="60" x2="97" y2="75" stroke="var(--wine)" stroke-width="4"/>':''}
+      ${g.wrong>4?'<line x1="80" y1="85" x2="65" y2="105" stroke="var(--wine)" stroke-width="4"/>':''}
+      ${g.wrong>5?'<line x1="80" y1="85" x2="95" y2="105" stroke="var(--wine)" stroke-width="4"/>':''}
+    </svg>
+    <div style="font-size:11px; color:var(--muted); margin-bottom:6px;">${g.hint}</div>
+    <div style="font-family:'Frank Ruhl Libre',serif; font-size:26px; letter-spacing:4px; direction:rtl; margin-bottom:6px; color:var(--navy);">${display}</div>
+    <div style="font-size:11px; color:var(--wine); font-weight:700;">${g.wrong}/${g.maxWrong} טעויות</div>
+    ${over ? `<div style="margin:10px 0; font-family:'Frank Ruhl Libre',serif; font-size:17px; color:${isWin?'var(--sage)':'var(--wine)'};">
+      ${isWin ? '🎉 כל הכבוד, ניחשתם!' : 'לא נורא! המילה הייתה: ' + g.word}
+    </div>
+    <button class="quiz-btn" id="hangman-new">מילה חדשה</button>` : `
+    <div class="letters-grid">
+      ${letters.map(l=>`<button class="letter-btn ${g.guessed.has(l)?'used':''}" data-letter="${l}" ${g.guessed.has(l)?'disabled':''}>${l}</button>`).join('')}
+    </div>`}
+  </div>`;
+}
+
+/* ---- Word Search ---- */
+function buildWordSearch(){
+  const size = 9;
+  const grid = Array.from({length:size}, ()=>Array(size).fill(''));
+  const placed = [];
+  const dirs = [[0,1],[1,0]];
+  wordSearchWords.forEach(word=>{
+    let ok = false;
+    for(let attempt=0; attempt<80 && !ok; attempt++){
+      const [dr,dc] = dirs[Math.floor(Math.random()*dirs.length)];
+      const maxR = dr ? size - word.length : size - 1;
+      const maxC = dc ? size - word.length : size - 1;
+      const r = Math.floor(Math.random()*(maxR+1));
+      const c = Math.floor(Math.random()*(maxC+1));
+      let fits = true;
+      for(let i=0;i<word.length;i++){
+        const cell = grid[r+dr*i][c+dc*i];
+        if(cell !== '' && cell !== word[i]){ fits = false; break; }
+      }
+      if(fits){
+        for(let i=0;i<word.length;i++){
+          grid[r+dr*i][c+dc*i] = word[i];
+        }
+        placed.push({word, cells: Array.from({length:word.length},(_,i)=>(r+dr*i)*size+(c+dc*i))});
+        ok = true;
+      }
+    }
+  });
+  const heLetters = "אבגדהוזחטיכלמנסעפצקרשת";
+  for(let r=0;r<size;r++) for(let c=0;c<size;c++){
+    if(grid[r][c] === '') grid[r][c] = heLetters[Math.floor(Math.random()*heLetters.length)];
+  }
+  state.wordSearch = { size, grid, placed, found: new Set(), selected: [] };
+}
+function renderWordSearch(){
+  if(!state.wordSearch) buildWordSearch();
+  const ws = state.wordSearch;
+  const allFound = ws.found.size === wordSearchWords.length;
+  let cellsHtml = '';
+  for(let r=0;r<ws.size;r++){
+    for(let c=0;c<ws.size;c++){
+      const idx = r*ws.size+c;
+      const isSelected = ws.selected.includes(idx);
+      const isFound = ws.placed.some(p => ws.found.has(p.word) && p.cells.includes(idx));
+      cellsHtml += `<div class="ws-cell ${isSelected?'sel':''} ${isFound?'found':''}" data-idx="${idx}">${ws.grid[r][c]}</div>`;
+    }
+  }
+  return `
+  <div class="card">
+    <div class="ws-grid" style="grid-template-columns:repeat(${ws.size},1fr); direction:ltr;">${cellsHtml}</div>
+  </div>
+  <div class="card">
+    <h3><i class="fa-solid fa-list"></i>מילים לחיפוש</h3>
+    <div class="ws-words">
+      ${wordSearchWords.map(w=>`<span class="ws-word ${ws.found.has(w)?'found':''}">${w}</span>`).join('')}
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="quiz-btn" id="ws-clear" style="background:#e8e4f7; color:var(--purple); box-shadow:none;">נקה בחירה</button>
+      <button class="quiz-btn" id="ws-new">תפזורת חדשה</button>
+    </div>
+    ${allFound ? `<div style="margin-top:10px; text-align:center; font-family:'Frank Ruhl Libre',serif; color:var(--sage); font-size:15px;">🎉 מצאתם את כל המילים!</div>` : ''}
+  </div>`;
+}
+
+/* ---- Sudoku ---- */
+function newSudoku(){
+  const board = sudokuPuzzle.map(row=>row.map(v=>({value: v?String(v):'', fixed:v!==0})));
+  state.sudoku = { board, checked:false };
+}
+function renderSudoku(){
+  if(!state.sudoku) newSudoku();
+  const su = state.sudoku;
+  let cellsHtml = '';
+  for(let r=0;r<9;r++){
+    for(let c=0;c<9;c++){
+      const cell = su.board[r][c];
+      let cls = 'su-cell';
+      if(cell.fixed) cls += ' fixed';
+      if(c%3===0) cls += ' bl';
+      if(r%3===0) cls += ' bt';
+      if(su.checked && !cell.fixed && cell.value !== ''){
+        cls += (parseInt(cell.value) === sudokuSolution[r][c]) ? ' correct' : ' wrong';
+      }
+      cellsHtml += `<input class="${cls}" data-r="${r}" data-c="${c}" maxlength="1" inputmode="numeric"
+        value="${cell.value}" ${cell.fixed?'disabled':''} />`;
+    }
+  }
+  return `
+  <div class="card">
+    <p style="margin-bottom:10px;">סודוקו קלאסי — כל שורה, עמודה וריבוע 3×3 צריכים להכיל את הספרות 1–9 בלי חזרות.</p>
+    <div class="su-grid" style="direction:ltr;">${cellsHtml}</div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button class="quiz-btn" id="su-check" style="background:#e8e4f7; color:var(--purple); box-shadow:none;">בדוק</button>
+      <button class="quiz-btn" id="su-new">פאזל חדש</button>
+    </div>
+  </div>`;
+}
+
+function renderQuiz(){
+  if(state.quizIndex >= quizQuestions.length){
+    return `
+    <div class="score-board">
+      <div>
+        <div style="font-size:12px; color:#c7cfe0;">סיימתם את החידון</div>
+        <div style="font-size:13px; font-weight:600;">כל הכבוד! 🎉</div>
+      </div>
+      <div class="num">${state.score}/${quizQuestions.length}</div>
+    </div>
+    <button class="quiz-btn" id="restart-quiz">להתחיל שוב</button>`;
+  }
+  const q = quizQuestions[state.quizIndex];
+  return `
+  <div class="score-board">
+    <div style="font-size:12px; color:#c7cfe0;">הניקוד שלכם</div>
+    <div class="num">${state.score}</div>
+  </div>
+  <div class="quiz-card">
+    <div class="quiz-progress">שאלה ${state.quizIndex+1} מתוך ${quizQuestions.length}</div>
+    <div class="quiz-q">${q.q}</div>
+    ${q.opts.map((opt,idx)=>{
+      let cls = 'quiz-opt';
+      if(state.answered){
+        if(idx === q.correct) cls += ' correct';
+        else if(idx === state.selectedWrong) cls += ' wrong';
+      }
+      return `<button class="${cls}" data-opt="${idx}" ${state.answered?'disabled':''}>${opt}</button>`;
+    }).join('')}
+    ${state.answered ? `<button class="quiz-btn" id="next-q">${state.quizIndex+1 < quizQuestions.length ? 'לשאלה הבאה' : 'לתוצאה הסופית'}</button>` : ''}
+  </div>`;
+}
+
+/* ---------- HANDLERS ---------- */
+function attachHandlers(){
+  /* Map legend toggles */
+  document.querySelectorAll('.legend-toggle').forEach(cb=>{
+    cb.onchange = ()=>{
+      const cat = cb.dataset.cat;
+      state.mapLayers[cat] = cb.checked;
+      if(!leafletMap || !leafletLayerGroups[cat]) return;
+      if(cb.checked) leafletLayerGroups[cat].addTo(leafletMap);
+      else leafletMap.removeLayer(leafletLayerGroups[cat]);
+      const visiblePts = [];
+      mapCategories.forEach(c=>{
+        if(state.mapLayers[c.key]) mapPoints[c.key].forEach(pt=>visiblePts.push([pt.lat,pt.lng]));
+      });
+      if(visiblePts.length) leafletMap.fitBounds(visiblePts, {padding:[24,24]});
+    };
+  });
+
+  document.querySelectorAll('.day-head').forEach(h=>{
+    h.onclick = ()=>{
+      const card = h.closest('.day-card');
+      const dayNum = parseInt(card.dataset.day);
+      state.openDay = (state.openDay === dayNum) ? null : dayNum;
+      render();
+    };
+  });
+  document.querySelectorAll('.check-box').forEach(c=>{
+    c.onclick = ()=>{
+      const idx = parseInt(c.dataset.check);
+      const group = c.dataset.group;
+      const set = group === 'packmust' ? state.packMust : group === 'packnice' ? state.packNice : state.checked;
+      set.has(idx) ? set.delete(idx) : set.add(idx);
+      render();
+    };
+  });
+  document.querySelectorAll('.quiz-opt').forEach(b=>{
+    b.onclick = ()=>{
+      const idx = parseInt(b.dataset.opt);
+      const q = quizQuestions[state.quizIndex];
+      state.answered = true;
+      state.selectedWrong = idx !== q.correct ? idx : null;
+      if(idx === q.correct){
+        state.score += 10;
+        launchConfetti();
+      }
+      render();
+    };
+  });
+  const nextBtn = document.getElementById('next-q');
+  if(nextBtn) nextBtn.onclick = ()=>{
+    state.quizIndex += 1;
+    state.answered = false;
+    state.selectedWrong = null;
+    render();
+  };
+  const restartBtn = document.getElementById('restart-quiz');
+  if(restartBtn) restartBtn.onclick = ()=>{
+    state.quizIndex = 0; state.score = 0; state.answered = false; state.selectedWrong = null;
+    render();
+  };
+
+  /* Game tabs */
+  document.querySelectorAll('.game-tab').forEach(b=>{
+    b.onclick = ()=>{ state.gameTab = b.dataset.game; render(); };
+  });
+
+  /* Hangman */
+  document.querySelectorAll('.letter-btn').forEach(b=>{
+    b.onclick = ()=>{
+      const letter = b.dataset.letter;
+      const g = state.hangman;
+      g.guessed.add(letter);
+      if(!g.word.includes(letter)) g.wrong += 1;
+      else if(g.word.split('').every(ch => g.guessed.has(ch))) launchConfetti();
+      render();
+    };
+  });
+  const hangmanNewBtn = document.getElementById('hangman-new');
+  if(hangmanNewBtn) hangmanNewBtn.onclick = ()=>{ newHangman(); render(); };
+
+  /* Word search */
+  document.querySelectorAll('.ws-cell').forEach(cell=>{
+    cell.onclick = ()=>{
+      const idx = parseInt(cell.dataset.idx);
+      const ws = state.wordSearch;
+      const pos = ws.selected.indexOf(idx);
+      if(pos !== -1){ ws.selected.splice(pos,1); render(); return; }
+      ws.selected.push(idx);
+      const letters = ws.selected.map(i => ws.grid[Math.floor(i/ws.size)][i%ws.size]).join('');
+      const rev = letters.split('').reverse().join('');
+      const match = wordSearchWords.find(w => (w===letters || w===rev) && !ws.found.has(w));
+      if(match){
+        ws.found.add(match);
+        ws.selected = [];
+        launchConfetti();
+      }
+      render();
+    };
+  });
+  const wsClearBtn = document.getElementById('ws-clear');
+  if(wsClearBtn) wsClearBtn.onclick = ()=>{ state.wordSearch.selected = []; render(); };
+  const wsNewBtn = document.getElementById('ws-new');
+  if(wsNewBtn) wsNewBtn.onclick = ()=>{ buildWordSearch(); render(); };
+
+  /* Sudoku */
+  document.querySelectorAll('.su-cell:not(.fixed)').forEach(inp=>{
+    inp.oninput = ()=>{
+      const r = parseInt(inp.dataset.r), c = parseInt(inp.dataset.c);
+      let v = inp.value.replace(/[^1-9]/g,'').slice(0,1);
+      inp.value = v;
+      state.sudoku.board[r][c].value = v;
+      state.sudoku.checked = false;
+    };
+  });
+  const suCheckBtn = document.getElementById('su-check');
+  if(suCheckBtn) suCheckBtn.onclick = ()=>{
+    state.sudoku.checked = true;
+    const done = state.sudoku.board.every((row,r)=>row.every((cell,c)=> cell.value !== '' && parseInt(cell.value) === sudokuSolution[r][c]));
+    if(done) launchConfetti();
+    render();
+  };
+  const suNewBtn = document.getElementById('su-new');
+  if(suNewBtn) suNewBtn.onclick = ()=>{ newSudoku(); render(); };
+}
+
+document.querySelectorAll('#nav button').forEach(b=>{
+  b.onclick = ()=>{ state.view = b.dataset.view; render(); };
+});
+
+function launchConfetti(){
+  const colors = ['#ff5fa2','#8338ec','#3a86ff','#ffb703','#00a896'];
+  const appEl = document.querySelector('.app');
+  const rect = appEl.getBoundingClientRect();
+  for(let i=0; i<26; i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = (rect.left + Math.random()*rect.width) + 'px';
+    piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+    piece.style.borderRadius = Math.random() > .5 ? '50%' : '2px';
+    piece.style.animationDuration = (1.4 + Math.random()*1.2) + 's';
+    piece.style.width = piece.style.height = (5 + Math.random()*5) + 'px';
+    document.body.appendChild(piece);
+    setTimeout(()=>piece.remove(), 2800);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
